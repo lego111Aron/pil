@@ -1,3 +1,5 @@
+This is a fork of [original pil project](https://github.com/jinlinll/pil).
+
 # Perturbation-Induced Linearization: Constructing Unlearnable Data with Solely Linear Classifiers
 
 This repository is the official PyTorch implementation of the paper:
