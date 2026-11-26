@@ -1,4 +1,4 @@
-This is a fork of [original pil project](https://github.com/jinlinll/pil).
+This is a fork of the [original pil project](https://github.com/jinlinll/pil).
 
 # Perturbation-Induced Linearization: Constructing Unlearnable Data with Solely Linear Classifiers
 
