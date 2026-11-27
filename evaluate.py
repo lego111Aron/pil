@@ -1,3 +1,7 @@
+import json
+import os
+import os
+from main import set_seed
 from models import ResNet18, ResNet50, VGG19, DenseNet121, MobileNetV2
 from tools import get_dataset, load_set, SplitMergeDataset
 from trainer import train_model, train_adv_model
@@ -89,9 +93,13 @@ if __name__ == '__main__':
     parser.add_argument('--lr', default = 0.1, type=float, help='learning rate for training the model.')
     parser.add_argument('--iter', default = 100, type = int, help = ' number of iteration used to train the model.')
     parser.add_argument('--gc', default = None, type=int, help='grad clip threshold for training the model.')
+    parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--clean', action='store_true', help='Train on clean dataset instead of unlearnable dataset')
+    parser.add_argument('--result_file', type=str, default='last_result.json')
 
     args = parser.parse_args()
 
+    set_seed(args.seed)
     num_classes=10 if args.dataset != 'cifar100' else 100
     if args.augmentation not in augs.keys():
         raise ValueError(f'No augmentation called {args.augmentation}.')
@@ -104,10 +112,14 @@ if __name__ == '__main__':
         transforms.ToTensor()
     ])
 
-    unlearnable_set = load_set(path=args.unlearnable_path, transform=augs[args.augmentation])
     test_set = get_dataset(name=args.dataset, train=False, transform=transform_test)
 
-    train_set = unlearnable_set
+    if args.clean:
+        train_set = get_dataset(name=args.dataset, train=True, transform=augs[args.augmentation])
+    else:
+        unlearnable_set = load_set(path=args.unlearnable_path, transform=augs[args.augmentation])
+        train_set = unlearnable_set
+    
     if args.partial_perturb:
         clean_set = get_dataset(name=args.dataset, train=True, transform=augs[args.augmentation])
         train_set = SplitMergeDataset(unlearnable_set, clean_set, args.perturb_ratio)
@@ -129,7 +141,7 @@ if __name__ == '__main__':
     model = model_map[args.model](num_classes=num_classes)
     if args.AT :
         r = 8
-        train_adv_model(model=model,
+        acc = train_adv_model(model=model,
                     train_loader=train_loader,
                     test_loader=test_loader, 
                     num_epochs=args.iter,
@@ -140,13 +152,17 @@ if __name__ == '__main__':
                     alpha= args.AT_eps/4,
                     num_steps=7)
     else:
-        train_model(model=model,
+        acc = train_model(model=model,
                     train_loader=train_loader,
                     test_loader=test_loader, 
                     num_epochs=args.iter,
                     learning_rate=args.lr,
                     grad_clip=args.gc,
                     criterion = criterion)
-    
 
+    os.makedirs(os.path.dirname(args.result_file) or ".", exist_ok=True)
+    with open(args.result_file, "w", encoding="utf-8") as f:
+        json.dump({"acc": float(acc)}, f)
+
+    
 
