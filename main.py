@@ -9,6 +9,14 @@ import torchvision.datasets as datasets
 from torch.utils.data import DataLoader
 import argparse
 import os
+import random
+import numpy as np
+
+def set_seed(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Generate PIL attack.')
@@ -34,8 +42,11 @@ if __name__ == '__main__':
     parser.add_argument('--lr_test', default = 0.1, type=float, help='learning rate for training the attacked model.')
     parser.add_argument('--test_iter', default = 30, type = int, help = ' number of iteration used to train the attacked model.')
     parser.add_argument('--gc_test', default = None, type=int, help='grad clip threshold for training the attacked model.')
+    parser.add_argument('--seed', type=int, default=0)
 
     args = parser.parse_args()
+
+    set_seed(args.seed)
 
     num_classes=10 if args.dataset != 'cifar100' else 100
     transform_train = transforms.Compose([
@@ -96,13 +107,13 @@ if __name__ == '__main__':
                     num_epochs=args.test_iter,
                     learning_rate=args.lr_test,
                     grad_clip=args.gc_test)
-    
-    print(f"Training {args.attacked_model} on unlearnable dataset...")
-    unlearnable_acc = train_model(model=target_model,
-                train_loader=unlearnable_loader,
-                test_loader=test_loader,
-                num_epochs=args.test_iter,
-                learning_rate=args.lr_test,
-                grad_clip=args.gc_test)
+    if args.test_iter > 0:
+        print(f"Training {args.attacked_model} on unlearnable dataset...")
+        unlearnable_acc = train_model(model=target_model,
+                    train_loader=unlearnable_loader,
+                    test_loader=test_loader,
+                    num_epochs=args.test_iter,
+                    learning_rate=args.lr_test,
+                    grad_clip=args.gc_test)
     if args.show_clean_test:
         print(f'Accuracy drop: {100*(clean_acc-unlearnable_acc)}%')
