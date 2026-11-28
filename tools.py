@@ -1,19 +1,20 @@
 import torch
 from torch.utils.data import Dataset
-from torchvision import datasets
 from torchvision.transforms.functional import to_pil_image
-import torchvision.transforms as transforms
 import random
-import os
+from dataset_loader import get_dataset
 
 
 def get_free_gpu():
+    if not torch.cuda.is_available():
+        return "cpu"
+
     try:
         import pynvml
         pynvml.nvmlInit()
         device_count = pynvml.nvmlDeviceGetCount()
         if device_count == 0:
-            raise RuntimeError("No GPU found by pynvml.")
+            return "cuda:0"
 
         max_memory = 0
         best_gpu = 0
@@ -27,11 +28,7 @@ def get_free_gpu():
         return f'cuda:{best_gpu}'
 
     except (ImportError, RuntimeError):
-        # If pynvml not available or no GPUs found
-        if torch.cuda.is_available():
-            return 'cuda:0'
-        else:
-            return 'cpu'
+        return "cuda:0"
 
 class AverageMeter:
     def __init__(self):
@@ -50,28 +47,26 @@ class AverageMeter:
 
 class TrainingMetrics:
     def __init__(self):
-        self.losses = []
-        self.accuracies = []
+        self.reset()
 
     def update(self, loss, outputs, labels):
-        self.losses.append(loss.item())
-
         if labels.dim()>1:
             labels = torch.argmax(labels,dim = 1)
-
         _, predicted = torch.max(outputs, 1)
-        correct = (predicted == labels).sum().item()
-        accuracy = correct / labels.size(0) 
-        self.accuracies.append(accuracy)
+        batch_size = labels.size(0)
+        self.loss_sum += loss.item() * batch_size
+        self.correct += (predicted == labels).sum().item()
+        self.count += batch_size
 
     def get_epoch_stats(self):
-        avg_loss = sum(self.losses) / len(self.losses) if self.losses else 0
-        avg_accuracy = sum(self.accuracies) / len(self.accuracies) if self.accuracies else 0
-        return avg_loss, avg_accuracy
+        if self.count == 0:
+            return 0, 0
+        return self.loss_sum / self.count, self.correct / self.count
 
     def reset(self):
-        self.losses = []
-        self.accuracies = []
+        self.loss_sum = 0.0
+        self.correct = 0
+        self.count = 0
 
 class TransformedTensorDataset(Dataset):
         def __init__(self, x, y, transform):
@@ -88,25 +83,6 @@ class TransformedTensorDataset(Dataset):
                 img = to_pil_image(img)
                 img = self.transform(img)
             return img, label
-        
-def get_dataset(name='cifar10', data_root = './data/clean', train = True, transform = transforms.Compose([transforms.ToTensor()])):
-
-    os.makedirs(data_root, exist_ok=True)
-    
-    if name.lower() not in ['cifar10', 'cifar100', 'svhn']:
-        raise ValueError(f"Unsupported dataset: {name}")
-
-    if name.lower() == 'cifar10':
-        dataset = datasets.CIFAR10(root=data_root, train=train, download=True,
-                                   transform=transform)
-    elif name.lower() == 'cifar100':
-        dataset = datasets.CIFAR100(root=data_root, train=train, download=True,
-                                    transform=transform)
-    elif name.lower() == 'svhn':
-        split = 'train' if train else 'test'
-        dataset = datasets.SVHN(root=data_root, split=split, download=True,
-                                transform=transform)
-    return dataset
 
 def load_set(path, transform = None):
 

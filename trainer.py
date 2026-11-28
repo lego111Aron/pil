@@ -1,25 +1,34 @@
 from tools import TrainingMetrics, get_free_gpu
+from time import perf_counter
+from typing import Callable
+
 import torch
 from torch import nn
 from tqdm import tqdm
 
-def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0.03, 
-                device=get_free_gpu(), criterion = nn.CrossEntropyLoss(), weight_decay=1e-4, momentum = 0.9, grad_clip = None):
 
+Criterion = Callable[[torch.Tensor, torch.Tensor], torch.Tensor] | nn.Module
+
+
+def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0.03, 
+                device=get_free_gpu(), criterion: Criterion | None = None, weight_decay=1e-4, momentum = 0.9, grad_clip = None,
+                epoch_callback: Callable[[dict[str, float | int]], None] | None = None):
+
+    if criterion is None:
+        criterion = nn.CrossEntropyLoss()
     model.to(device)
     optimizer = torch.optim.SGD(params=model.parameters(), lr= learning_rate, weight_decay=weight_decay, momentum= momentum)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=0)
 
     train_metric = TrainingMetrics()
     for epoch in range(num_epochs):
+        epoch_started = perf_counter()
         # Train
         model.train()
         train_metric.reset()
         pbar = tqdm(train_loader, total=len(train_loader))
-        head = 0
         for images, labels in pbar:
             images, labels = images.to(device), labels.to(device)
-            batch_size = len(labels)
             model.zero_grad()
             optimizer.zero_grad()
             logits = model(images)
@@ -36,7 +45,6 @@ def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0
             train_loss, train_acc = train_metric.get_epoch_stats()
             pbar.set_description(f"Epoch {epoch+1} Acc {train_acc * 100 :.2f} Loss: {train_loss :.2f}" )
         scheduler.step()
-        head+=batch_size
         # Eval
         model.eval()
         correct, total = 0, 0
@@ -48,6 +56,15 @@ def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0
                 total += labels.size(0)
                 correct += (predicted == labels).sum().item()
         test_acc = correct / total
+        epoch_metrics = {
+            "epoch": epoch + 1,
+            "train_loss": train_loss,
+            "train_accuracy": train_acc,
+            "test_accuracy": test_acc,
+            "epoch_seconds": perf_counter() - epoch_started,
+        }
+        if epoch_callback is not None:
+            epoch_callback(epoch_metrics)
         tqdm.write(f'Test Accuracy {test_acc * 100 :.2f}\n')
     return test_acc
 
@@ -74,8 +91,10 @@ def pgd_attack(model, images, labels, epsilon=0.03, alpha=0.003, num_steps=20):
     return images
 
 def train_adv_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0.03, 
-                device=get_free_gpu(), criterion = nn.CrossEntropyLoss(), weight_decay=1e-4, momentum = 0.9, epsilon=0.031, alpha=0.007, num_steps=7, grad_clip = None):
+                device=get_free_gpu(), criterion: Criterion | None = None, weight_decay=1e-4, momentum = 0.9, epsilon=0.031, alpha=0.007, num_steps=7, grad_clip = None):
 
+    if criterion is None:
+        criterion = nn.CrossEntropyLoss()
     model.to(device)
     optimizer = torch.optim.SGD(params=model.parameters(), lr= learning_rate, weight_decay=weight_decay, momentum= momentum)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=0)

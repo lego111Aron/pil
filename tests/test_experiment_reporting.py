@@ -1,0 +1,87 @@
+import csv
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from experiment_reporting import (
+    tee_output,
+    write_dataset_report,
+    write_run_report,
+)
+
+
+class ExperimentReportingTests(unittest.TestCase):
+    def test_dataset_and_run_reports_are_written(self):
+        metrics = [
+            {
+                "phase": "clean_training",
+                "epoch": 1,
+                "train_loss": 0.8,
+                "train_accuracy": 0.7,
+                "test_accuracy": 0.65,
+                "epoch_seconds": 1.25,
+            }
+        ]
+        summary = {
+            "dataset": "example",
+            "status": "completed",
+            "model": "resnet18",
+            "num_classes": 2,
+            "train_samples": 8,
+            "test_samples": 2,
+            "image_shape": [3, 16, 20],
+            "pretraining_test_accuracy_pct": 70.0,
+            "clean_test_accuracy_pct": 65.0,
+            "unlearnable_test_accuracy_pct": 45.0,
+            "accuracy_drop_percentage_points": 20.0,
+            "data_load_seconds": 0.5,
+            "attack_generation_seconds": 1.0,
+            "total_seconds": 5.0,
+            "error": "",
+        }
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            run_dir = Path(temporary_directory)
+            dataset_dir = run_dir / "example"
+            dataset_dir.mkdir()
+            write_dataset_report(
+                dataset_dir,
+                {"dataset": "example", "seed": 1},
+                metrics,
+                summary,
+            )
+            write_run_report(run_dir, [summary])
+
+            expected_files = (
+                dataset_dir / "config.json",
+                dataset_dir / "metrics.csv",
+                dataset_dir / "metrics.json",
+                dataset_dir / "metrics.html",
+                dataset_dir / "summary.json",
+                run_dir / "summary.csv",
+                run_dir / "summary.json",
+                run_dir / "comparison.html",
+            )
+            self.assertTrue(all(path.is_file() for path in expected_files))
+            with (dataset_dir / "metrics.csv").open(
+                encoding="utf-8", newline=""
+            ) as file:
+                row = next(csv.DictReader(file))
+            self.assertEqual(row["phase"], "clean_training")
+            self.assertEqual(float(row["test_accuracy_pct"]), 65.0)
+            self.assertEqual(
+                json.loads((dataset_dir / "summary.json").read_text())["dataset"],
+                "example",
+            )
+
+    def test_tee_output_writes_to_console_and_log(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            log_path = Path(temporary_directory) / "run.log"
+            with tee_output(log_path):
+                print("captured output")
+            self.assertIn("captured output", log_path.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

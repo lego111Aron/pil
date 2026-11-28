@@ -30,24 +30,18 @@ def cross_entropy(input, target, size_average=True):
 
 def onehot(size, target):
     vec = torch.zeros(size, dtype=torch.float32)
-    vec[target] = 1.
+    vec[int(target)] = 1.
     return vec
 
 def rand_bbox(size, lam):
-    if len(size) == 4:
-        W = size[2]
-        H = size[3]
-    elif len(size) == 3:
-        W = size[1]
-        H = size[2]
-    else:
-        raise Exception
+    if len(size) not in (3, 4):
+        raise ValueError("Expected an image tensor or a batch of image tensors.")
+    H, W = size[-2:]
 
     cut_rat = np.sqrt(1. - lam)
-    cut_w = np.int(W * cut_rat)
-    cut_h = np.int(H * cut_rat)
+    cut_w = int(W * cut_rat)
+    cut_h = int(H * cut_rat)
 
-    # uniform
     cx = np.random.randint(W)
     cy = np.random.randint(H)
 
@@ -64,14 +58,18 @@ class Cutout(object):
 
     def __call__(self, img):
         h, w = img.size(1), img.size(2)
+        length = self.length
+        if isinstance(length, float) and 0 < length <= 1:
+            length = max(1, round(min(h, w) * length))
+        length = int(length)
         mask = np.ones((h, w), np.float32)
         y = np.random.randint(h)
         x = np.random.randint(w)
 
-        y1 = np.clip(y - self.length // 2, 0, h)
-        y2 = np.clip(y + self.length // 2, 0, h)
-        x1 = np.clip(x - self.length // 2, 0, w)
-        x2 = np.clip(x + self.length // 2, 0, w)
+        y1 = np.clip(y - length // 2, 0, h)
+        y2 = np.clip(y + (length + 1) // 2, 0, h)
+        x1 = np.clip(x - length // 2, 0, w)
+        x2 = np.clip(x + (length + 1) // 2, 0, w)
 
         mask[y1: y2, x1: x2] = 0.
         mask = torch.from_numpy(mask)
@@ -105,7 +103,7 @@ class CutMix(torch.utils.data.Dataset):
             lb2_onehot = onehot(self.num_class, lb2)
 
             bbx1, bby1, bbx2, bby2 = rand_bbox(img.size(), lam)
-            img[:, bbx1:bbx2, bby1:bby2] = img2[:, bbx1:bbx2, bby1:bby2]
+            img[:, bby1:bby2, bbx1:bbx2] = img2[:, bby1:bby2, bbx1:bbx2]
             lam = 1 - ((bbx2 - bbx1) * (bby2 - bby1) / (img.size()[-1] * img.size()[-2]))
             lb_onehot = lb_onehot * lam + lb2_onehot * (1. - lam)
 
