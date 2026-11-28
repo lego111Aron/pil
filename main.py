@@ -45,7 +45,7 @@ if __name__ == '__main__':
     parser.add_argument('--seed', type=int, default=0)
 
     args = parser.parse_args()
-    
+
     set_seed(args.seed)
 
     num_classes=10 if args.dataset != 'cifar100' else 100
@@ -107,13 +107,13 @@ if __name__ == '__main__':
                     num_epochs=args.test_iter,
                     learning_rate=args.lr_test,
                     grad_clip=args.gc_test)
-    
-    print(f"Training {args.attacked_model} on unlearnable dataset...")
-    unlearnable_acc = train_model(model=target_model,
-                train_loader=unlearnable_loader,
-                test_loader=test_loader,
-                num_epochs=args.test_iter,
-                learning_rate=args.lr_test,
-                grad_clip=args.gc_test)
+    if args.test_iter > 0:
+        print(f"Training {args.attacked_model} on unlearnable dataset...")
+        unlearnable_acc = train_model(model=target_model,
+                    train_loader=unlearnable_loader,
+                    test_loader=test_loader,
+                    num_epochs=args.test_iter,
+                    learning_rate=args.lr_test,
+                    grad_clip=args.gc_test)
     if args.show_clean_test:
         print(f'Accuracy drop: {100*(clean_acc-unlearnable_acc)}%')

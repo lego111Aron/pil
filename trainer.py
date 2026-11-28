@@ -9,7 +9,7 @@ def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0
     model.to(device)
     optimizer = torch.optim.SGD(params=model.parameters(), lr= learning_rate, weight_decay=weight_decay, momentum= momentum)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=0)
-
+    test_acc = 0.0
     train_metric = TrainingMetrics()
     for epoch in range(num_epochs):
         # Train
