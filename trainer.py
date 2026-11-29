@@ -27,12 +27,17 @@ def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0
         model.train()
         train_metric.reset()
         pbar = tqdm(train_loader, total=len(train_loader))
-        for images, labels in pbar:
+        for batch_index, (images, labels) in enumerate(pbar, start=1):
             images, labels = images.to(device), labels.to(device)
             model.zero_grad()
             optimizer.zero_grad()
             logits = model(images)
             loss = criterion(logits, labels)
+            if not torch.isfinite(loss).all().item():
+                raise FloatingPointError(
+                    f"Non-finite training loss at epoch {epoch + 1}, "
+                    f"batch {batch_index}."
+                )
             loss.backward()
             if grad_clip is not None:
                 torch.nn.utils.clip_grad_norm_(

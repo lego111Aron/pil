@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 import sys
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -86,8 +87,24 @@ def write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
-        json.dump(value, file, indent=2, ensure_ascii=False, allow_nan=False)
+        json.dump(
+            _json_safe(value),
+            file,
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
         file.write("\n")
+
+
+def _json_safe(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
 
 
 def _write_csv(path, rows, fields):
@@ -103,31 +120,37 @@ def _format_metrics(metrics):
     formatted = []
     for row in metrics:
         formatted.append(
-            {
+            _json_safe({
                 "phase": row["phase"],
                 "epoch": row["epoch"],
                 "train_loss": row["train_loss"],
                 "train_accuracy_pct": row["train_accuracy"] * 100,
                 "test_accuracy_pct": row["test_accuracy"] * 100,
                 "epoch_seconds": row["epoch_seconds"],
-            }
+            })
         )
     return formatted
 
 
 def _apply_plot_style(figure, title, width, height):
     figure.update_layout(
-        title={"text": title, "x": 0.02, "xanchor": "left"},
+        title={
+            "text": title,
+            "x": 0.02,
+            "xanchor": "left",
+            "y": 0.99,
+            "yanchor": "top",
+        },
         template="plotly_white",
         width=width,
         height=height,
         autosize=False,
         font={"family": "Arial, sans-serif", "size": 13, "color": "#1f2937"},
-        margin={"l": 75, "r": 35, "t": 90, "b": 85},
+        margin={"l": 75, "r": 35, "t": 155, "b": 85},
         legend={
             "orientation": "h",
             "yanchor": "bottom",
-            "y": 1.02,
+            "y": 1.08,
             "xanchor": "left",
             "x": 0,
         },
@@ -287,20 +310,24 @@ def write_dataset_report(output_dir, config, metrics, summary):
     formatted_metrics = _format_metrics(metrics)
     write_json(output_dir / "config.json", config)
     write_json(output_dir / "metrics.json", formatted_metrics)
-    write_json(output_dir / "summary.json", summary)
     _write_csv(output_dir / "metrics.csv", formatted_metrics, METRIC_FIELDS)
-    _dataset_figure(summary["dataset"], formatted_metrics, summary).write_html(
+    safe_summary = _json_safe(summary)
+    _dataset_figure(
+        safe_summary["dataset"], formatted_metrics, safe_summary
+    ).write_html(
         output_dir / "metrics.html",
         include_plotlyjs=True,
         full_html=True,
     )
+    write_json(output_dir / "summary.json", safe_summary)
 
 
 def write_run_report(output_dir, summaries):
     output_dir = Path(output_dir)
-    write_json(output_dir / "summary.json", summaries)
-    _write_csv(output_dir / "summary.csv", summaries, SUMMARY_FIELDS)
-    _comparison_figure(summaries).write_html(
+    safe_summaries = _json_safe(summaries)
+    write_json(output_dir / "summary.json", safe_summaries)
+    _write_csv(output_dir / "summary.csv", safe_summaries, SUMMARY_FIELDS)
+    _comparison_figure(safe_summaries).write_html(
         output_dir / "comparison.html",
         include_plotlyjs=True,
         full_html=True,

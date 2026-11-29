@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from experiment_reporting import (
+    _dataset_figure,
     tee_output,
     write_dataset_report,
     write_run_report,
@@ -81,6 +82,57 @@ class ExperimentReportingTests(unittest.TestCase):
             with tee_output(log_path):
                 print("captured output")
             self.assertIn("captured output", log_path.read_text(encoding="utf-8"))
+
+    def test_non_finite_metrics_are_written_as_null(self):
+        metrics = [
+            {
+                "phase": "linear_pretraining",
+                "epoch": 2,
+                "train_loss": float("nan"),
+                "train_accuracy": float("inf"),
+                "test_accuracy": 0.1,
+                "epoch_seconds": 1.0,
+            }
+        ]
+        summary = {
+            "dataset": "example",
+            "status": "failed",
+            "unlearnable_test_accuracy_pct": float("nan"),
+            "error": "Non-finite training loss",
+        }
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            dataset_dir = Path(temporary_directory) / "example"
+            dataset_dir.mkdir()
+            write_dataset_report(dataset_dir, {}, metrics, summary)
+
+            saved_metrics = json.loads(
+                (dataset_dir / "metrics.json").read_text(encoding="utf-8")
+            )
+            saved_summary = json.loads(
+                (dataset_dir / "summary.json").read_text(encoding="utf-8")
+            )
+            with (dataset_dir / "metrics.csv").open(
+                encoding="utf-8", newline=""
+            ) as file:
+                row = next(csv.DictReader(file))
+
+            self.assertIsNone(saved_metrics[0]["train_loss"])
+            self.assertIsNone(saved_metrics[0]["train_accuracy_pct"])
+            self.assertIsNone(saved_summary["unlearnable_test_accuracy_pct"])
+            self.assertEqual(row["train_loss"], "")
+            self.assertEqual(row["train_accuracy_pct"], "")
+
+    def test_plot_title_and_legend_have_separate_vertical_space(self):
+        figure = _dataset_figure(
+            "example",
+            [],
+            {"dataset": "example", "status": "failed", "error": "failed"},
+        )
+
+        self.assertEqual(figure.layout.margin.t, 155)
+        self.assertEqual(figure.layout.title.y, 0.99)
+        self.assertEqual(figure.layout.legend.y, 1.08)
 
 
 if __name__ == "__main__":

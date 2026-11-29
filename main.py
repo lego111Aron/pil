@@ -402,12 +402,32 @@ def main():
                     "data_load_seconds": None,
                     "attack_generation_seconds": None,
                     "total_seconds": None,
-                    "error": f"{type(error).__name__}: {error}",
+                    "error": f"{type(error).__name__}:  {error}",
                 }
                 failures.append(dataset_name)
                 print(f"Dataset run failed: {summary['error']}")
 
-        write_dataset_report(dataset_dir, config, metrics, summary)
+            try:
+                write_dataset_report(dataset_dir, config, metrics, summary)
+            except Exception as error:
+                traceback.print_exc()
+                summary["status"] = (
+                    "report_failed"
+                    if summary["status"] == "completed"
+                    else summary["status"]
+                )
+                report_error = f"{type(error).__name__}: {error}"
+                summary["error"] = "; ".join(
+                    part for part in (summary.get("error"), report_error) if part
+                )
+                if dataset_name not in failures:
+                    failures.append(dataset_name)
+                print(f"Dataset report failed: {report_error}")
+                try:
+                    write_json(dataset_dir / "summary.json", summary)
+                except Exception:
+                    traceback.print_exc()
+
         summaries.append(summary)
 
     write_run_report(run_dir, summaries)
