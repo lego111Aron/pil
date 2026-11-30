@@ -19,7 +19,15 @@ from experiment_reporting import (
     write_json,
     write_run_report,
 )
-from models import DenseNet121, LinearModel, MobileNetV2, ResNet18, ResNet50, VGG19
+from models import (
+    ConvNeXtTiny,
+    DenseNet121,
+    LinearModel,
+    MobileNetV2,
+    ResNet18,
+    ResNet50,
+    VGG19,
+)
 from tools import get_free_gpu, load_set
 from trainer import train_model
 
@@ -30,6 +38,7 @@ MODEL_MAP = {
     "vgg19": VGG19,
     "densenet121": DenseNet121,
     "mobilenetv2": MobileNetV2,
+    "convnext_tiny": ConvNeXtTiny,
 }
 
 

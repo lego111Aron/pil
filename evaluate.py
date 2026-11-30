@@ -1,4 +1,4 @@
-from models import ResNet18, ResNet50, VGG19, DenseNet121, MobileNetV2
+from models import ConvNeXtTiny, ResNet18, ResNet50, VGG19, DenseNet121, MobileNetV2
 from dataset_loader import load_dataset_pair
 from tools import load_set, SplitMergeDataset
 from trainer import train_model, train_adv_model
@@ -66,7 +66,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Generate PIL attack.')
 
     parser.add_argument('--model', default = 'resnet18', type=str, help='attacked model type, ' \
-                        'choose `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`.')
+                        'choose `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`, or `convnext_tiny`.')
     parser.add_argument('--dataset', default='cifar10', type=str,
                         help='Case-insensitive torchvision dataset class name or ImageFolder.')
     parser.add_argument('--data_root', default='./data/clean', type=str,
@@ -144,7 +144,8 @@ if __name__ == '__main__':
         'resnet50': ResNet50,
         'vgg19': VGG19,
         'densenet121': DenseNet121,
-        'mobilenetv2': MobileNetV2
+        'mobilenetv2': MobileNetV2,
+        'convnext_tiny': ConvNeXtTiny,
     }
     model = model_map[args.model](num_classes=num_classes)
     if args.AT :

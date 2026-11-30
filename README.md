@@ -70,6 +70,24 @@ The linear pretraining classifier keeps every input pixel, but scales its flatte
 
 Use `--batch_size` to adjust memory use for large images, and `--save_path` only when you want generated `.pt` files stored outside the timestamped result folder. To run only a subset, pass only those dataset names to `--dataset`.
 
+To run ConvNeXt-Tiny on the five selected datasets (excluding Flowers102), use:
+
+```bash
+python main.py \
+  --dataset cifar10 cifar100 EMNIST FashionMNIST SVHN \
+  --dataset_kwargs '{"EMNIST":{"split":"balanced"}}' \
+  --attacked_model convnext_tiny \
+  --batch_size 16 \
+  --num_workers 8 \
+  --lr_train 0.003 \
+  --pretrain_iter 30 \
+  --attack_iter 30 \
+  --show_clean_test \
+  --output_dir ./results
+```
+
+ConvNeXt-Tiny is initialized without pretrained weights. Its minimum input size is 32×32, so 28×28 EMNIST and FashionMNIST images are padded to 32×32 inside the model; larger inputs keep their original resolution.
+
 **Explanation of key arguments:**
 
 * `--dataset`: One or more case-insensitive torchvision dataset class names, or `ImageFolder`
@@ -78,7 +96,7 @@ Use `--batch_size` to adjust memory use for large images, and `--save_path` only
 * `--batch_size`: Batch size (default `64`); reduce it for large images or increase it when memory allows
 * `--pretrain_iter`, `--lr_train`: Pretraining settings for the linear classifier
 * `--attack_iter`, `--eps`, `--alpha`, `--lmd`: Perturbation hyperparameters
-* `--attacked_model`: Victim model to attack: `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`
+* `--attacked_model`: Victim model to attack: `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`, `convnext_tiny`
 * `--lr_test`, `--test_iter`: Training settings for the victim model
 * `--show_clean_test`: Optionally train the same model on clean data for comparison
 * `--save_path`: Optional override for generated perturbation files; by default they are stored in the dataset's result folder
