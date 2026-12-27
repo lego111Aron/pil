@@ -11,73 +11,104 @@ from torch.utils.data import DataLoader
 import argparse
 import os
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Train a model on the unlearnable dataset. Optionally, train one on the clean set for comparison')
-    parser.add_argument('--dataset',default='cifar10',type=str, help='dataset, choose `svhn`, `cifar10` or `cifar100`. ' \
-                        'For other datasets, please modify the code directly.')
-    
-    parser.add_argument('--save_path', default = './data/ue', type=str, help='path to save perturbed dataset.')
+if __name__ == "__main__":
+  parser = argparse.ArgumentParser(
+    description="Train a model on the unlearnable dataset. Optionally, train one on the clean set for comparison"
+  )
+  parser.add_argument(
+    "--dataset",
+    default="cifar10",
+    type=str,
+    help="dataset, choose `svhn`, `cifar10` or `cifar100`. "
+    "For other datasets, please modify the code directly.",
+  )
 
-    parser.add_argument('--show_clean_test', action='store_true', help='train the attacked model on a clean dataset for comparison.')
+  parser.add_argument(
+    "--save_path", default="./data/ue", type=str, help="path to save perturbed dataset."
+  )
 
-    parser.add_argument('--attacked_model', default = 'resnet18', type=str, help='attacked model type, ' \
-                        'choose `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`.')
-    parser.add_argument('--lr_test', default = 0.1, type=float, help='learning rate for training the attacked model.')
-    parser.add_argument('--test_iter', default = 30, type = int, help = ' number of iteration used to train the attacked model.')
-    parser.add_argument('--gc_test', default = None, type=int, help='grad clip threshold for training the attacked model.')
+  parser.add_argument(
+    "--show_clean_test",
+    action="store_true",
+    help="train the attacked model on a clean dataset for comparison.",
+  )
 
-    args = parser.parse_args()
+  parser.add_argument(
+    "--attacked_model",
+    default="resnet18",
+    type=str,
+    help="attacked model type, "
+    "choose `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`.",
+  )
+  parser.add_argument(
+    "--lr_test", default=0.1, type=float, help="learning rate for training the attacked model."
+  )
+  parser.add_argument(
+    "--test_iter",
+    default=30,
+    type=int,
+    help=" number of iteration used to train the attacked model.",
+  )
+  parser.add_argument(
+    "--gc_test", default=None, type=int, help="grad clip threshold for training the attacked model."
+  )
 
-    num_classes=10 if args.dataset != 'cifar100' else 100
-    transform_train = transforms.Compose([
-        transforms.RandomCrop(32, padding=4),
-        transforms.RandomHorizontalFlip(),
-        transforms.ToTensor()
-    ])
-    transform_test = transforms.Compose([
-        transforms.ToTensor()
-    ])
-    train_set = get_dataset(name=args.dataset, train=True, transform = transform_test)
-    test_set = get_dataset(name=args.dataset, train=False, transform = transform_test)
-    train_loader = DataLoader(train_set, batch_size=512, shuffle=False, pin_memory=True, num_workers=8)
-    test_loader = DataLoader(test_set, batch_size=512, shuffle=False, pin_memory=True, num_workers=8)
-    
-    # The unlearnable set should have been generated earlier.
-    unlearnable_data_file_path = os.path.join(args.save_path, f'unlearnable_{args.dataset}.pt')
-    try:
-        unlearnable_set = load_set(path=unlearnable_data_file_path, transform=transform_train)
-    except FileNotFoundError:
-        print(f"Error: The file was not found at {unlearnable_data_file_path}")
-    except Exception as e:
-        print(f"An error occurred while loading the dataset: {e}")
+  args = parser.parse_args()
 
-    unlearnable_loader = DataLoader(unlearnable_set, batch_size=512, shuffle=True, pin_memory=True, num_workers=8)
+  num_classes = 10 if args.dataset != "cifar100" else 100
+  transform_train = transforms.Compose(
+    [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip(), transforms.ToTensor()]
+  )
+  transform_test = transforms.Compose([transforms.ToTensor()])
+  train_set = get_dataset(name=args.dataset, train=True, transform=transform_test)
+  test_set = get_dataset(name=args.dataset, train=False, transform=transform_test)
+  train_loader = DataLoader(
+    train_set, batch_size=512, shuffle=False, pin_memory=True, num_workers=8
+  )
+  test_loader = DataLoader(test_set, batch_size=512, shuffle=False, pin_memory=True, num_workers=8)
 
-    model_map = {
-        'resnet18': ResNet18,
-        'resnet50': ResNet50,
-        'vgg19': VGG19,
-        'densenet121': DenseNet121,
-        'mobilenetv2': MobileNetV2,
-    }
-    target_model = model_map[args.attacked_model](num_classes=num_classes)
+  # The unlearnable set should have been generated earlier.
+  unlearnable_data_file_path = os.path.join(args.save_path, f"unlearnable_{args.dataset}.pt")
+  try:
+    unlearnable_set = load_set(path=unlearnable_data_file_path, transform=transform_train)
+  except FileNotFoundError:
+    print(f"Error: The file was not found at {unlearnable_data_file_path}")
+  except Exception as e:
+    print(f"An error occurred while loading the dataset: {e}")
 
-    if args.show_clean_test:
-        clean_model = model_map[args.attacked_model](num_classes=num_classes)
-        print(f"Training {args.attacked_model} on clean dataset...")
-        clean_acc=train_model(model=clean_model,
-                    train_loader=train_loader,
-                    test_loader=test_loader, 
-                    num_epochs=args.test_iter,
-                    learning_rate=args.lr_test,
-                    grad_clip=args.gc_test)
-    
-    print(f"Training {args.attacked_model} on unlearnable dataset...")
-    unlearnable_acc = train_model(model=target_model,
-                train_loader=unlearnable_loader,
-                test_loader=test_loader,
-                num_epochs=args.test_iter,
-                learning_rate=args.lr_test,
-                grad_clip=args.gc_test)
-    if args.show_clean_test:
-        print(f'Accuracy drop: {100*(clean_acc-unlearnable_acc)}%')
+  unlearnable_loader = DataLoader(
+    unlearnable_set, batch_size=512, shuffle=True, pin_memory=True, num_workers=8
+  )
+
+  model_map = {
+    "resnet18": ResNet18,
+    "resnet50": ResNet50,
+    "vgg19": VGG19,
+    "densenet121": DenseNet121,
+    "mobilenetv2": MobileNetV2,
+  }
+  target_model = model_map[args.attacked_model](num_classes=num_classes)
+
+  if args.show_clean_test:
+    clean_model = model_map[args.attacked_model](num_classes=num_classes)
+    print(f"Training {args.attacked_model} on clean dataset...")
+    clean_acc = train_model(
+      model=clean_model,
+      train_loader=train_loader,
+      test_loader=test_loader,
+      num_epochs=args.test_iter,
+      learning_rate=args.lr_test,
+      grad_clip=args.gc_test,
+    )
+
+  print(f"Training {args.attacked_model} on unlearnable dataset...")
+  unlearnable_acc = train_model(
+    model=target_model,
+    train_loader=unlearnable_loader,
+    test_loader=test_loader,
+    num_epochs=args.test_iter,
+    learning_rate=args.lr_test,
+    grad_clip=args.gc_test,
+  )
+  if args.show_clean_test:
+    print(f"Accuracy drop: {100 * (clean_acc - unlearnable_acc)}%")
