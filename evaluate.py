@@ -69,7 +69,9 @@ augs = {
     }
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Generate PIL attack.')
+    parser = argparse.ArgumentParser(description='Evaluate a chosen model with \
+      augmentation, partial perturbation or \
+      adversial training on the perturbed dataset.')
 
     parser.add_argument('--model', default = 'resnet18', type=str, help='attacked model type, ' \
                         'choose `resnet18`, `resnet50`, `vgg19`, `densenet121`, `mobilenetv2`.')
