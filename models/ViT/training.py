@@ -106,11 +106,14 @@ class Trainer:
             print(f"--- Epoch {epoch+1}/{self.epochs} ---")
 
             train_loss, train_acc = self._train_one_epoch()
-            val_loss, val_acc = self._validate()
+            val_loss, val_acc = None, None
+            
 
             print(f"Epoch {epoch+1} Summary:")
             print(f"  Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.2f}%")
-            print(f"  Val Loss:   {val_loss:.4f} | Val Acc:   {val_acc:.2f}%")
+            if self.val_loader is not None:
+                val_loss, val_acc = self._validate()
+                print(f"  Val Loss:   {val_loss:.4f} | Val Acc:   {val_acc:.2f}%")
             print(f"  Current Learning Rate: {self.optim.param_groups[0]['lr']:.6f}")
 
 
@@ -124,13 +127,14 @@ class Trainer:
             })
 
             # Save the model if it has the best validation accuracy so far
-            if val_acc > best_val_accuracy:
+            if self.val_loader is not None and val_acc > best_val_accuracy:
                 best_val_accuracy = val_acc
                 torch.save(model.state_dict(), model_path)
                 print(f"✅ New best model saved with accuracy: {best_val_accuracy:.2f}%")
 
         print("--- Training Finished ---")
-        print(f"Best Validation Accuracy: {best_val_accuracy:.2f}%")
+        if self.val_loader is not None:
+            print(f"Best Validation Accuracy: {best_val_accuracy:.2f}%")
         return history
     @staticmethod
     def set_seed(seed: int):

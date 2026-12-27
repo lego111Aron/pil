@@ -23,15 +23,18 @@ from torch.optim.lr_scheduler import OneCycleLR
 from einops import rearrange, repeat
 from tqdm import tqdm
 import pandas as pd
+from tools import get_dataset, load_set
 
 # for cutmix, mixup
 if not hasattr(collections.abc, 'Sequence'):
     collections.abc.Sequence = collections.Sequence
 
 class DataHandler:
-    def __init__(self, image_information, batch_size):
+    def __init__(self, image_information, batch_size, dataset_path: str | None, train_size: float):
         self.img_info = image_information
         self.batch_size = batch_size
+        self.dataset_path = dataset_path
+        self.train_size = train_size
 
     def _train_transform(self):
         return transforms.Compose([
@@ -51,8 +54,11 @@ class DataHandler:
         ])
 
     def get_dataloaders(self):
-        train_dataset = datasets.CIFAR10(root='./data', train=True,
-                                         download=True, transform=self._train_transform())
+        train_dataset = (
+            get_dataset(name='cifar10', train=True, transform=self._train_transform())
+            if self.dataset_path is None
+            else load_set(path=self.dataset_path, transform=self._train_transform())
+        )
 
         val_dataset = datasets.CIFAR10(root='./data', train=True,
                                        download=True, transform=self._val_test_transform())
@@ -62,7 +68,7 @@ class DataHandler:
         indices = list(range(num_train))
 
         torch.utils.data.sampler.SubsetRandomSampler(indices)
-        split = int(0.9 * num_train)
+        split = int(self.train_size * num_train)
         train_indices, val_indices = indices[:split], indices[split:]
 
         # Create subsets based on the indices
@@ -85,8 +91,10 @@ class DataHandler:
         train_loader = DataLoader(train_subset, batch_size=self.batch_size,
                                   shuffle=True, num_workers=2, collate_fn=combine_fn)
 
-        val_loader = DataLoader(val_subset, batch_size=self.batch_size,
-                                shuffle=False, num_workers=2)
+        val_loader = None
+        if len(val_subset) > 0:
+            val_loader = DataLoader(val_subset, batch_size=self.batch_size,
+                                    shuffle=False, num_workers=2)
 
         test_loader = DataLoader(test_dataset, batch_size=self.batch_size,
                                  shuffle=False, num_workers=2)
