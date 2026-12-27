@@ -22,20 +22,31 @@ pip install -r requirements.txt
 
 ---
 
-## Training
 
-To generate the PIL-based unlearnable dataset **and train a victim model on it**, use:
+## Generating the perturbed data
+
+To generate the PIL-based unlearnable dataset use:
 
 ```bash
-python main.py \
+python generate-perturbed-data.py \
   --dataset cifar10 \
-  --attacked_model resnet18 \
   --pretrain_iter 30 \
   --lr_train 0.003 \
   --attack_iter 30 \
   --eps 0.0314 \
   --alpha 0.00314 \
   --lmd 0.9 \
+```
+
+
+## Training
+
+To **train a victim model on the perturbed dataset**, use:
+
+```bash
+python main.py \
+  --dataset cifar10 \
+  --attacked_model resnet18 \
   --lr_test 0.1 \
   --test_iter 30 \
 ```
@@ -91,6 +102,30 @@ This will save the perturbed dataset to:
 ```
 
 ---
+
+## Using a Vision Transformer
+
+The ablation study of Robert Nagy explored the application of this perturbation method on vision transformer architectures, particularly the DeiT-Tiny model.
+
+You should generate the perturbed data before running this command.
+
+To train and evaluate the DeiT model on the perturbed dataset, use
+```
+
+python evaluate-deit.py \
+  --dataset cifar10 \
+  --unlearnable_path ./data/ue/unlearnable_cifar10.pt \
+  --train_size 0.9 \
+  --show_clean_test
+
+```
+
+Explanation:
+  This command only supports the CIFAR-10 dataset
+
+  train_size is optional, 1-train_size is the validation split size.
+
+  The validation split is only used when training and evaluating the model on the clean samples.
 
 ## Results
 
