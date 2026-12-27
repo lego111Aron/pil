@@ -1,7 +1,8 @@
-from tools import TrainingMetrics, get_free_gpu
 import torch
 from torch import nn
 from tqdm import tqdm
+
+from tools import TrainingMetrics, get_free_gpu
 
 
 def train_model(

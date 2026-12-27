@@ -1,36 +1,14 @@
+import os
+
+import pandas as pd
+import torch
+import torch.optim as optim
+from torch.optim.lr_scheduler import OneCycleLR
+
+from models.ViT.dataloader import DataHandler
 from models.ViT.evaluator import Evaluator
 from models.ViT.tinydeit import ViT
-from models.ViT.dataloader import DataHandler
 from models.ViT.training import Trainer
-import os
-from tqdm import tqdm
-import torch.optim as optim
-from torch.optim.lr_scheduler import OneCycleLR
-import random
-import numpy as np
-import random
-import numpy as np
-import os
-import json
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-
-import torch
-import torch.nn as nn
-from torch.nn import Softmax, GELU
-from dataclasses import dataclass
-from torch.utils.data import DataLoader, Subset
-from torchvision import datasets, transforms
-import collections
-from torchvision.transforms.v2 import MixUp, CutMix
-
-import torch.optim as optim
-from torch.optim.lr_scheduler import OneCycleLR
-
-from einops import rearrange, repeat
-from tqdm import tqdm
-import pandas as pd
 
 
 def evaluate_vit(

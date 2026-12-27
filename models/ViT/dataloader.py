@@ -1,26 +1,11 @@
-import random
-import numpy as np
-import os
-import json
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+import collections
 
 import torch
-import torch.nn as nn
-from torch.nn import Softmax, GELU
-from dataclasses import dataclass
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
-import collections
-from torchvision.transforms.v2 import MixUp, CutMix
+from torchvision.transforms.v2 import CutMix, MixUp
 
-import torch.optim as optim
-from torch.optim.lr_scheduler import OneCycleLR
-
-from einops import rearrange, repeat
-from tqdm import tqdm
-import pandas as pd
 from tools import get_dataset, load_set
 
 # for cutmix, mixup

@@ -1,6 +1,4 @@
 import torch.nn as nn
-import torch.nn.functional as F
-
 
 cfg = {
   "VGG11": [64, "M", 128, "M", 256, 256, "M", 512, 512, "M", 512, 512, "M"],

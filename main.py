@@ -1,15 +1,12 @@
-from models import LinearModel, ResNet18, ResNet50, VGG19, DenseNet121, MobileNetV2
-from attacks import PILAdversary
-from models.ViT.tinydeit import ViT
-from tools import get_free_gpu, get_dataset, load_set
-from trainer import train_model
-import torch
-from torch import nn
-import torchvision.transforms as transforms
-import torchvision.datasets as datasets
-from torch.utils.data import DataLoader
 import argparse
 import os
+
+import torchvision.transforms as transforms
+from torch.utils.data import DataLoader
+
+from models import VGG19, DenseNet121, MobileNetV2, ResNet18, ResNet50
+from tools import get_dataset, load_set
+from trainer import train_model
 
 if __name__ == "__main__":
   parser = argparse.ArgumentParser(

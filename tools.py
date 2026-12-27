@@ -1,10 +1,11 @@
+import os
+import random
+
 import torch
+import torchvision.transforms as transforms
 from torch.utils.data import Dataset
 from torchvision import datasets
 from torchvision.transforms.functional import to_pil_image
-import torchvision.transforms as transforms
-import random
-import os
 
 
 def get_free_gpu():

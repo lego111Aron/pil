@@ -1,14 +1,13 @@
-from models import LinearModel
-from attacks import PILAdversary
-from tools import get_free_gpu, get_dataset
-from trainer import train_model
-import torch
-from torch import nn
-import torchvision.transforms as transforms
-import torchvision.datasets as datasets
-from torch.utils.data import DataLoader
 import argparse
 import os
+
+import torchvision.transforms as transforms
+from torch.utils.data import DataLoader
+
+from attacks import PILAdversary
+from models import LinearModel
+from tools import get_dataset, get_free_gpu
+from trainer import train_model
 
 if __name__ == "__main__":
   parser = argparse.ArgumentParser(description="Generate and save the perturbed dataset.")

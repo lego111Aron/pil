@@ -1,11 +1,7 @@
-import torch
-import torch.nn as nn
-import torch.optim as optim
-import torchvision
-import torchvision.transforms as transforms
-import numpy as np
 import random
-from torch.utils.data import DataLoader, Dataset
+
+import numpy as np
+import torch
 
 
 def cross_entropy(input, target, size_average=True):
