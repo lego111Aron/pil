@@ -32,7 +32,7 @@ from einops import rearrange, repeat
 from tqdm import tqdm
 import pandas as pd
 
-def main(num_runs, master_seed, test_name, image_information, model_parameters, hyperparameters):
+def evaluate_vit(num_runs, master_seed, test_name, dataset_path: str | None, train_size , image_information, model_parameters, hyperparameters):
     NUM_RUNS = num_runs
     """ Checking MASTER_SEED
     1. MASTER_SEED = 42  --> used for trial runs (T0)
@@ -56,7 +56,7 @@ def main(num_runs, master_seed, test_name, image_information, model_parameters, 
         mparams = model_parameters
         hparams = hyperparameters
 
-        data_handler = DataHandler(image_information=img_info, batch_size=hparams.batch_size)
+        data_handler = DataHandler(image_information=img_info, batch_size=hparams.batch_size, dataset_path=dataset_path, train_size=train_size)
         train_loader, val_loader, test_loader = data_handler.get_dataloaders()
 
         base_model = ViT(mparams=mparams, hparams=hparams, img_info=img_info)
@@ -76,5 +76,6 @@ def main(num_runs, master_seed, test_name, image_information, model_parameters, 
         device=trainer.device,
         output_dir=eval_results_dir)
         final_metrics = evaluator.evaluate(model_path=local_model_path)
-
+        print("\n\n========== ViT Final metrics: ==========\n\n")
+        print(final_metrics)
 
