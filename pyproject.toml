@@ -1,0 +1,64 @@
+[project]
+name = "ml-project"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+# Set indentation to 2 spaces
+indent-width = 2
+# Slightly wider line length accommodates nested tensor/model definitions
+line-length = 100
+target-version = "py312"
+
+# Exclude common ML artifacts, data folders, and virtual environments
+exclude = [
+  ".git",
+  ".ipynb_checkpoints",
+  ".mypy_cache",
+  ".pytest_cache",
+  ".ruff_cache",
+  ".venv",
+  "venv",
+  "data",
+  "checkpoints",
+  "logs",
+  "wandb",
+]
+
+[tool.ruff.format]
+# Use spaces instead of tabs (pairs with indent-width = 2 above)
+indent-style = "space"
+quote-style = "double"
+# Formats Python code blocks inside your docstrings
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # Pyflakes (unused imports/variables)
+  "I",    # isort (import sorting)
+  "B",    # flake8-bugbear (common bugs and design flaws)
+  "UP",   # pyupgrade (modern Python syntax)
+  "NPY",  # NumPy-specific rules (e.g., NumPy 2.0 deprecations)
+  "PD",   # pandas-vet (best practices for DataFrames)
+  "PTH",  # flake8-use-pathlib (encourages pathlib.Path over os.path)
+  "SIM",  # flake8-simplify (cleaner conditionals and loops)
+  "RUF",  # Ruff-specific rules
+]
+
+ignore = [
+  "E501",   # Line too long (handled automatically by the formatter)
+  "PD901",  # Allows naming DataFrames 'df' (very common in ML/data scripts)
+  "B008",   # Allows function calls in default arguments
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Jupyter notebooks often need imports mid-cell or trailing expressions
+"*.ipynb" = ["E402", "F401", "B018"]
+# Allow unused imports in __init__.py files
+"__init__.py" = ["F401"]
+
+[tool.ruff.lint.isort]
+# Groups standard ML libraries cleanly when sorting imports
+known-third-party = ["numpy", "pandas", "torch", "torchvision", "scipy", "sklearn", "tqdm", "wandb"]
