@@ -119,6 +119,10 @@ class Trainer:
     print("--- Training Finished ---")
     if self.val_loader is not None:
       print(f"Best Validation Accuracy: {best_val_accuracy:.2f}%")
+    else:
+      # No validation set: save the final model so downstream evaluation can load it
+      torch.save(model.state_dict(), model_path)
+      print("No validation set available; saved final model.")
     return history
 
   @staticmethod
