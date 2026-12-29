@@ -117,13 +117,13 @@ python evaluate-deit.py \
   --unlearnable_path ./data/ue/unlearnable_cifar10.pt \
   --train_size 0.9 \
   --show_clean_test
-
+  --master_seed 200
 ```
 
 Explanation:
-  This command only supports the CIFAR-10 dataset
+  This command supports the CIFAR-10, CIFAR-100 and SVHN datasets. Partial perturb is not supported yet.
 
-  train_size is optional, 1-train_size is the validation split size.
+  `train_size` is optional (default value is `1`), `1 - train_size` is the validation split size.
 
   The validation split is only used when training and evaluating the model on the clean samples.
 
@@ -138,3 +138,12 @@ The following table shows test accuracy (%) on clean test sets, comparing clean 
 | VGG-19       | 95.22 / **9.12**   | 90.61 / **15.22**      | 64.57 / **1.40**        | 36.04 / **1.36**              |
 | DenseNet-121 | 95.88 / **11.57**  | 93.51 / **17.70**      | 75.22 / **1.23**        | 76.98 / **3.14**              |
 | MobileNet-V2 | 95.95 / **28.48**  | 91.94 / **14.05**      | 70.66 / **0.99**        | 71.26 / **2.20**              |
+
+
+## Ruff cheat sheet
+
+remove and organize imports:
+
+```
+ruff check --select I,F401 --fix .
+```
