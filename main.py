@@ -29,7 +29,7 @@ from models import (
     ResNet50,
     VGG19,
 )
-from tools import get_free_gpu, load_set
+from tools import TransformedDataset, get_free_gpu, load_set
 from trainer import train_model
 
 
@@ -134,6 +134,9 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config
         split_seed=args.split_seed,
         num_classes=args.num_classes,
     )
+    clean_train_set = TransformedDataset(
+        train_set, transforms.RandomHorizontalFlip()
+    )
     image_shape = list(train_set[0][0].shape)
     data_load_seconds = time.perf_counter() - data_started
     print(
@@ -150,10 +153,24 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config
             f"max norm {linear_pretraining_grad_clip}."
         )
 
-    train_loader = DataLoader(
+    linear_train_loader = DataLoader(
+        train_set,
+        batch_size=args.batch_size,
+        shuffle=True,
+        pin_memory=True,
+        num_workers=args.num_workers,
+    )
+    attack_loader = DataLoader(
         train_set,
         batch_size=args.batch_size,
         shuffle=False,
+        pin_memory=True,
+        num_workers=args.num_workers,
+    )
+    clean_train_loader = DataLoader(
+        clean_train_set,
+        batch_size=args.batch_size,
+        shuffle=True,
         pin_memory=True,
         num_workers=args.num_workers,
     )
@@ -170,7 +187,7 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config
     print("Pretraining the linear classifier...")
     pretraining_accuracy = train_model(
         model=linear_model,
-        train_loader=train_loader,
+        train_loader=linear_train_loader,
         test_loader=test_loader,
         num_epochs=args.pretrain_iter,
         learning_rate=args.lr_train,
@@ -194,7 +211,7 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config
         num_classes=num_classes,
         device=device,
     )
-    adversary.generate(train_loader, save_path=str(artifact_path))
+    adversary.generate(attack_loader, save_path=str(artifact_path))
     attack_generation_seconds = time.perf_counter() - attack_started
 
     unlearnable_set = load_set(
@@ -216,7 +233,7 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config
         print(f"Training {args.attacked_model} on clean data...")
         clean_accuracy = train_model(
             model=clean_model,
-            train_loader=train_loader,
+            train_loader=clean_train_loader,
             test_loader=test_loader,
             num_epochs=args.test_iter,
             learning_rate=args.lr_test,

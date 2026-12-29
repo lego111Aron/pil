@@ -70,6 +70,8 @@ The linear pretraining classifier keeps every input pixel, but scales its flatte
 
 Linear pretraining also applies global gradient-norm clipping with a maximum norm of `1.0` by default when the input has more features than a 32×32 RGB image. Smaller inputs keep the existing unclipped behavior. Override the limit with `--gc_train`; the effective value is recorded in each dataset summary. Training stops before an optimizer update if the loss or gradient norm is non-finite.
 
+Victim models trained on clean and PIL-perturbed data use the same random horizontal-flip augmentation. Training loaders shuffle samples each epoch; perturbation generation keeps a deterministic sample order so saved images remain aligned with their labels and clean counterparts.
+
 Use `--batch_size` to adjust memory use for large images, and `--save_path` only when you want generated `.pt` files stored outside the timestamped result folder. To run only a subset, pass only those dataset names to `--dataset`.
 
 To run ConvNeXt-Tiny on the five selected datasets (excluding Flowers102), use:

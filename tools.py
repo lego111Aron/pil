@@ -84,6 +84,22 @@ class TransformedTensorDataset(Dataset):
                 img = self.transform(img)
             return img, label
 
+
+class TransformedDataset(Dataset):
+    def __init__(self, dataset, transform):
+        self.dataset = dataset
+        self.transform = transform
+
+    def __len__(self):
+        return len(self.dataset)
+
+    def __getitem__(self, index):
+        image, label = self.dataset[index]
+        if self.transform:
+            image = self.transform(image)
+        return image, label
+
+
 def load_set(path, transform = None):
 
     unlearnable_data = torch.load(path)
