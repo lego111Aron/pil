@@ -64,9 +64,11 @@ results/run_<timestamp>/
 
 `metrics.csv` records epoch-level training loss, training accuracy, test accuracy, and epoch duration for linear pretraining and victim-model training. `summary.csv` contains the final clean/unlearnable accuracy, percentage-point drop, sample counts, image shape, and timings. The HTML reports use a fixed Plotly layout; `comparison.html` compares final results across datasets. `--show_clean_test` is needed to calculate the clean-to-unlearnable accuracy drop. Failed datasets are recorded in their own folder, and the batch run continues with the remaining datasets before returning a nonzero exit code.
 
-Training stops for a dataset when its loss becomes non-finite and records the failing epoch and batch. Non-finite values in reports are represented as `null` in JSON and empty fields in CSV.
+Training stops for a dataset when its loss or gradient norm becomes non-finite and records the failing epoch and batch before an optimizer update. Non-finite values in reports are represented as `null` in JSON and empty fields in CSV.
 
 The linear pretraining classifier keeps every input pixel, but scales its flattened input to keep its feature norm comparable across image resolutions. This prevents high-resolution datasets from causing disproportionately large SGD updates; images are not resized by this normalization.
+
+Linear pretraining also applies global gradient-norm clipping with a maximum norm of `1.0` by default when the input has more features than a 32×32 RGB image. Smaller inputs keep the existing unclipped behavior. Override the limit with `--gc_train`; the effective value is recorded in each dataset summary. Training stops before an optimizer update if the loss or gradient norm is non-finite.
 
 Use `--batch_size` to adjust memory use for large images, and `--save_path` only when you want generated `.pt` files stored outside the timestamped result folder. To run only a subset, pass only those dataset names to `--dataset`.
 

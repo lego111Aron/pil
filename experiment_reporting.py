@@ -22,6 +22,7 @@ SUMMARY_FIELDS = (
     "dataset",
     "status",
     "model",
+    "linear_pretraining_grad_clip",
     "num_classes",
     "train_samples",
     "test_samples",
