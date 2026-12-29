@@ -9,11 +9,16 @@ if __name__ == "__main__":
     description="Evaluate the DeiT model on the clean and perturbed datasets"
   )
 
+  # Dynamically build: "`cifar10`, `cifar100`, or `svhn`"
+  *first_items, last_item = (f"`{d}`" for d in DatasetName)
+  choices_text = f"{', '.join(first_items)}, or {last_item}"
+
   parser.add_argument(
     "--dataset",
     default=DatasetName.CIFAR10,
     type=DatasetName,
-    help="dataset, choose `svhn`, `cifar10` or `cifar100`. "
+    choices=list(DatasetName),
+    help=f"dataset, choose {choices_text}. "
     "For other datasets, please modify the code directly. This argument is used to load clean train set and test set.",
   )
   parser.add_argument(
