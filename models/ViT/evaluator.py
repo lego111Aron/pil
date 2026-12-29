@@ -5,7 +5,6 @@ import pandas as pd
 import seaborn as sns
 import torch
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from torch.utils.data import Subset
 from tqdm import tqdm
 
 
@@ -16,17 +15,18 @@ class Evaluator:
     self.device = device
     self.output_dir = output_dir
     # Get class names from the dataset object
-    self.class_names = (
-      self.test_loader.dataset.dataset.classes
-      if isinstance(self.test_loader.dataset, Subset)
-      else self.test_loader.dataset.classes
-    )
+    dataset = test_loader.dataset
+    if hasattr(dataset, "classes"):  # CIFAR-10 and CIFAR-100
+      self.class_names = dataset.classes
+    else:  # SVHN: the ten digits
+      self.class_names = [str(i) for i in range(10)]
 
   def plot_confusion_matrix(self, cm, file_path):
-    plt.figure(figsize=(12, 10))
+    many_classes = len(self.class_names) > 20
+    plt.figure(figsize=(24, 20) if many_classes else (12, 10))
     sns.heatmap(
       cm,
-      annot=True,
+      annot=not many_classes,  # 100 numbers would be unreadable
       fmt="d",
       cmap="Blues",
       xticklabels=self.class_names,
@@ -35,8 +35,8 @@ class Evaluator:
     plt.xlabel("Predicted Label", fontsize=12)
     plt.ylabel("True Label", fontsize=12)
     plt.title("Confusion Matrix", fontsize=15)
-    plt.savefig(file_path)
-    plt.show()
+    plt.savefig(file_path, dpi=150, bbox_inches="tight")
+    plt.close()
 
   def evaluate(self, model_path):
     print(f"\n--- Starting Final Evaluation ---")
@@ -44,6 +44,7 @@ class Evaluator:
     self.model.load_state_dict(torch.load(model_path, map_location=torch.device(self.device)))
     # self.model.to(self.device) # check this later if needed or not
     self.model.eval()
+    class_ids = list(range(len(self.class_names)))
 
     all_preds, all_labels = [], []
     with torch.no_grad():
@@ -56,9 +57,14 @@ class Evaluator:
 
     # --- Calculate Metrics ---
     report_dict = classification_report(
-      all_labels, all_preds, target_names=self.class_names, output_dict=True
+      all_labels,
+      all_preds,
+      labels=class_ids,
+      target_names=self.class_names,
+      output_dict=True,
     )
-    cm = confusion_matrix(all_labels, all_preds)
+
+    cm = confusion_matrix(all_labels, all_preds, labels=class_ids)
 
     # Calculate class-wise accuracy from the confusion matrix
     class_accuracies = cm.diagonal() / cm.sum(axis=1)

@@ -1,7 +1,6 @@
 # source: https://medium.com/@akshay.m.gokhale/training-a-vision-transformer-from-scratch-on-cifar-10-7804248048d9
 
 
-
 from dataclasses import dataclass
 
 import torch
@@ -9,9 +8,18 @@ import torch.nn as nn
 from einops import rearrange, repeat
 from torch.nn import Softmax
 
+from common.types import DatasetName
+
 
 @dataclass
-class ImageParams:
+class DatasetParameters:
+  path: str | None
+  train_size: float  # domain: (0,1]
+  name: DatasetName
+
+
+@dataclass
+class ImageParameters:
   width: int
   height: int
   in_channel: int
@@ -29,7 +37,7 @@ class ModelParameters:
 
 
 @dataclass
-class Hyperparameters:
+class HyperParameters:
   batch_size: int
   out_classes: int
   epochs: int

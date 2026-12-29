@@ -7,7 +7,13 @@ from torch.optim.lr_scheduler import OneCycleLR
 
 from models.ViT.dataloader import DataHandler
 from models.ViT.evaluator import Evaluator
-from models.ViT.tinydeit import ViT
+from models.ViT.tinydeit import (
+  DatasetParameters,
+  HyperParameters,
+  ImageParameters,
+  ModelParameters,
+  ViT,
+)
 from models.ViT.training import Trainer
 
 
@@ -15,11 +21,10 @@ def evaluate_vit(
   num_runs,
   master_seed,
   test_name,
-  dataset_path: str | None,
-  train_size,
-  image_information,
-  model_parameters,
-  hyperparameters,
+  dataset_parameters: DatasetParameters,
+  image_information: ImageParameters,
+  model_parameters: ModelParameters,
+  hyperparameters: HyperParameters,
 ):
   NUM_RUNS = num_runs
   """ Checking MASTER_SEED
@@ -47,8 +52,7 @@ def evaluate_vit(
     data_handler = DataHandler(
       image_information=img_info,
       batch_size=hparams.batch_size,
-      dataset_path=dataset_path,
-      train_size=train_size,
+      dataset_parameters=dataset_parameters,
     )
     train_loader, val_loader, test_loader = data_handler.get_dataloaders()
 
