@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import random
 import re
 import time
@@ -102,7 +103,15 @@ def _phase_callback(metrics, phase):
     return record
 
 
-def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics):
+def _resolve_linear_pretraining_grad_clip(image_shape, configured_clip):
+    if configured_clip is not None:
+        return configured_clip
+    if math.prod(image_shape) > LinearModel.reference_input_dim:
+        return 1.0
+    return None
+
+
+def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics, config):
     started = time.perf_counter()
     device = get_free_gpu()
     print(f"Dataset: {dataset_name}")
@@ -131,6 +140,15 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics):
         f"Loaded {len(train_set)} train / {len(test_set)} test samples, "
         f"{num_classes} classes, image shape {image_shape}."
     )
+    linear_pretraining_grad_clip = _resolve_linear_pretraining_grad_clip(
+        image_shape, args.gc_train
+    )
+    config["linear_pretraining_grad_clip"] = linear_pretraining_grad_clip
+    if linear_pretraining_grad_clip is not None:
+        print(
+            "Linear pretraining gradient clipping: "
+            f"max norm {linear_pretraining_grad_clip}."
+        )
 
     train_loader = DataLoader(
         train_set,
@@ -156,7 +174,7 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics):
         test_loader=test_loader,
         num_epochs=args.pretrain_iter,
         learning_rate=args.lr_train,
-        grad_clip=args.gc_train,
+        grad_clip=linear_pretraining_grad_clip,
         weight_decay=0,
         device=device,
         epoch_callback=_phase_callback(metrics, "linear_pretraining"),
@@ -235,6 +253,7 @@ def _run_dataset(args, dataset_name, dataset_kwargs, output_dir, metrics):
         "dataset": dataset_name,
         "status": "completed",
         "model": args.attacked_model,
+        "linear_pretraining_grad_clip": linear_pretraining_grad_clip,
         "num_classes": num_classes,
         "train_samples": len(train_set),
         "test_samples": len(test_set),
@@ -301,7 +320,15 @@ def _build_parser():
 
     parser.add_argument("--lr_train", default=0.003, type=float)
     parser.add_argument("--pretrain_iter", default=30, type=int)
-    parser.add_argument("--gc_train", default=None, type=int)
+    parser.add_argument(
+        "--gc_train",
+        default=None,
+        type=float,
+        help=(
+            "Override linear-pretraining gradient clipping. Defaults to a max "
+            "norm of 1.0 when the input has more features than a 32x32 RGB image."
+        ),
+    )
     parser.add_argument("--alpha", default=8 / 2550, type=float)
     parser.add_argument("--eps", default=8 / 255, type=float)
     parser.add_argument("--lmd", default=0.9, type=float)
@@ -345,6 +372,10 @@ def main():
         parser.error("--batch_size must be positive and --num_workers cannot be negative.")
     if args.pretrain_iter <= 0 or args.test_iter <= 0 or args.attack_iter <= 0:
         parser.error("Training and attack iteration counts must be positive.")
+    if args.gc_train is not None and (
+        not math.isfinite(args.gc_train) or args.gc_train <= 0
+    ):
+        parser.error("--gc_train must be a positive finite number.")
     if len({name.lower() for name in args.dataset}) != len(args.dataset):
         parser.error("--dataset cannot contain duplicate names.")
 
@@ -393,6 +424,7 @@ def main():
                     dataset_kwargs,
                     dataset_dir,
                     metrics,
+                    config,
                 )
             except Exception as error:
                 traceback.print_exc()
@@ -400,6 +432,9 @@ def main():
                     "dataset": dataset_name,
                     "status": "failed",
                     "model": args.attacked_model,
+                    "linear_pretraining_grad_clip": config.get(
+                        "linear_pretraining_grad_clip"
+                    ),
                     "num_classes": None,
                     "train_samples": None,
                     "test_samples": None,

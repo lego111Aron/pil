@@ -28,6 +28,7 @@ class ExperimentReportingTests(unittest.TestCase):
             "dataset": "example",
             "status": "completed",
             "model": "resnet18",
+            "linear_pretraining_grad_clip": 1.0,
             "num_classes": 2,
             "train_samples": 8,
             "test_samples": 2,
@@ -69,8 +70,13 @@ class ExperimentReportingTests(unittest.TestCase):
                 encoding="utf-8", newline=""
             ) as file:
                 row = next(csv.DictReader(file))
+            with (run_dir / "summary.csv").open(
+                encoding="utf-8", newline=""
+            ) as file:
+                summary_row = next(csv.DictReader(file))
             self.assertEqual(row["phase"], "clean_training")
             self.assertEqual(float(row["test_accuracy_pct"]), 65.0)
+            self.assertEqual(float(summary_row["linear_pretraining_grad_clip"]), 1.0)
             self.assertEqual(
                 json.loads((dataset_dir / "summary.json").read_text())["dataset"],
                 "example",

@@ -39,11 +39,15 @@ def train_model(model, train_loader, test_loader, num_epochs=30, learning_rate=0
                     f"batch {batch_index}."
                 )
             loss.backward()
-            if grad_clip is not None:
-                torch.nn.utils.clip_grad_norm_(
-                    model.parameters(), 
-                    max_norm=grad_clip, 
-                    norm_type=2 
+            total_grad_norm = torch.nn.utils.clip_grad_norm_(
+                model.parameters(),
+                max_norm=grad_clip if grad_clip is not None else float("inf"),
+                norm_type=2,
+            )
+            if not torch.isfinite(total_grad_norm).item():
+                raise FloatingPointError(
+                    f"Non-finite gradient norm at epoch {epoch + 1}, "
+                    f"batch {batch_index}."
                 )
             optimizer.step()
             train_metric.update(loss, logits, labels)

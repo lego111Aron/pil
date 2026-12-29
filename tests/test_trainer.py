@@ -29,6 +29,43 @@ class TrainerTests(unittest.TestCase):
                 criterion=non_finite_criterion,
             )
 
+    def test_non_finite_gradient_stops_before_optimizer_update(self):
+        class NonFiniteGradient(torch.autograd.Function):
+            @staticmethod
+            def forward(ctx, logits):
+                ctx.save_for_backward(logits)
+                return logits.new_tensor(1.0)
+
+            @staticmethod
+            def backward(ctx, _gradient):
+                (logits,) = ctx.saved_tensors
+                return torch.full_like(logits, float("nan"))
+
+        model = nn.Linear(2, 2)
+        initial_parameters = [
+            parameter.detach().clone() for parameter in model.parameters()
+        ]
+        inputs = torch.ones(2, 2)
+        labels = torch.zeros(2, dtype=torch.long)
+        loader = DataLoader(TensorDataset(inputs, labels), batch_size=1)
+
+        with self.assertRaisesRegex(
+            FloatingPointError, "Non-finite gradient norm at epoch 1, batch 1"
+        ):
+            train_model(
+                model,
+                loader,
+                loader,
+                num_epochs=1,
+                device="cpu",
+                criterion=lambda logits, _labels: NonFiniteGradient.apply(logits),
+            )
+
+        for parameter, initial_parameter in zip(
+            model.parameters(), initial_parameters
+        ):
+            self.assertTrue(torch.equal(parameter, initial_parameter))
+
 
 if __name__ == "__main__":
     unittest.main()

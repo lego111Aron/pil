@@ -20,22 +20,35 @@ class PILAdversary:
 
         # init noise
         noise = torch.zeros_like(unl_images).uniform_(-self.epsilon, self.epsilon)
+        self.model.zero_grad(set_to_none=True)
 
         # optimize noise
-        for _ in range(self.steps):
-            noise.requires_grad = True
+        for step in range(self.steps):
+            noise.requires_grad_(True)
             clean_outputs = self.model(unl_images - noise)
             delta_outputs = self.model(noise)
-            ce_loss = F.cross_entropy(delta_outputs,labels)
-            p_clean = F.softmax(clean_outputs, dim = 1)
-            kl_loss = F.kl_div(p_clean.log(), torch.tensor([1/self.num_classes]*self.num_classes, dtype=torch.float32).to(p_clean.device), reduction='batchmean')
-            loss = self.lmd*ce_loss + (1-self.lmd)*kl_loss
+            ce_loss = F.cross_entropy(delta_outputs, labels)
+            clean_log_probs = F.log_softmax(clean_outputs, dim=1)
+            uniform_target = torch.full_like(clean_log_probs, 1 / self.num_classes)
+            kl_loss = F.kl_div(
+                clean_log_probs, uniform_target, reduction="batchmean"
+            )
+            loss = self.lmd * ce_loss + (1 - self.lmd) * kl_loss
 
-            self.model.zero_grad()
-            loss.backward()
-            grad = noise.grad.data
-            noise = torch.clamp(noise.detach() - self.alpha * grad.sign(), 
-                               min=-self.epsilon, max=self.epsilon)
+            if not torch.isfinite(loss).all().item():
+                raise FloatingPointError(
+                    f"Non-finite PIL attack loss at step {step + 1}."
+                )
+            (grad,) = torch.autograd.grad(loss, noise)
+            if not torch.isfinite(grad).all().item():
+                raise FloatingPointError(
+                    f"Non-finite PIL attack gradient at step {step + 1}."
+                )
+            noise = torch.clamp(
+                noise.detach() - self.alpha * grad.sign(),
+                min=-self.epsilon,
+                max=self.epsilon,
+            )
         unl_images = torch.clamp(orig_images - noise, 0, 1).detach()
             
         return unl_images
