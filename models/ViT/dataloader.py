@@ -50,7 +50,7 @@ class DataHandler:
     dataset_path = self.dataset_parameters.path
     train_size = self.dataset_parameters.train_size
     perturb_ratio = self.dataset_parameters.perturb_ratio
-    
+
     num_classes = 100 if dataset_name == DatasetName.CIFAR100 else 10
 
     # If a path is given, that means we want to use the perturbed dataset.
@@ -63,7 +63,6 @@ class DataHandler:
       if perturb_ratio is not None:
         clean_set = get_dataset(name=dataset_name, train=True, transform=transform)
         train_dataset = SplitMergeDataset(train_dataset, clean_set, perturb_ratio, self.seed)
-          
 
     val_dataset = get_dataset(name=dataset_name, train=True, transform=self._val_test_transform())
 
