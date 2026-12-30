@@ -16,6 +16,7 @@ class DatasetParameters:
   path: str | None
   train_size: float  # domain: (0,1]
   name: DatasetName
+  perturb_ratio: float | None # domain: (0,1)
 
 
 @dataclass

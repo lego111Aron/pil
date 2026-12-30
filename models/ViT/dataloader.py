@@ -7,7 +7,7 @@ from torchvision.transforms.v2 import CutMix, MixUp
 
 from common.types import DatasetName
 from models.ViT.tinydeit import DatasetParameters
-from tools import get_dataset, load_set
+from tools import SplitMergeDataset, get_dataset, load_set
 
 # for cutmix, mixup
 if not hasattr(collections.abc, "Sequence"):
@@ -15,9 +15,10 @@ if not hasattr(collections.abc, "Sequence"):
 
 
 class DataHandler:
-  def __init__(self, image_information, batch_size, dataset_parameters: DatasetParameters):
+  def __init__(self, image_information, batch_size, seed, dataset_parameters: DatasetParameters):
     self.img_info = image_information
     self.batch_size = batch_size
+    self.seed = seed
     self.dataset_parameters = dataset_parameters
 
   def _train_transform(self):
@@ -48,15 +49,21 @@ class DataHandler:
     dataset_name = self.dataset_parameters.name.lower()
     dataset_path = self.dataset_parameters.path
     train_size = self.dataset_parameters.train_size
+    perturb_ratio = self.dataset_parameters.perturb_ratio
+    
     num_classes = 100 if dataset_name == DatasetName.CIFAR100 else 10
 
     # If a path is given, that means we want to use the perturbed dataset.
     # If no path is given, that means we want to use the original clean dataset.
-    train_dataset = (
-      get_dataset(name=dataset_name, train=True, transform=self._train_transform())
-      if dataset_path is None
-      else load_set(path=dataset_path, transform=self._train_transform())
-    )
+    transform = self._train_transform()
+    if dataset_path is None:
+      train_dataset = get_dataset(name=dataset_name, train=True, transform=transform)
+    else:
+      train_dataset = load_set(path=dataset_path, transform=transform)
+      if perturb_ratio is not None:
+        clean_set = get_dataset(name=dataset_name, train=True, transform=transform)
+        train_dataset = SplitMergeDataset(train_dataset, clean_set, perturb_ratio, self.seed)
+          
 
     val_dataset = get_dataset(name=dataset_name, train=True, transform=self._val_test_transform())
 

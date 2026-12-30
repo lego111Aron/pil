@@ -52,6 +52,7 @@ def evaluate_vit(
     data_handler = DataHandler(
       image_information=img_info,
       batch_size=hparams.batch_size,
+      seed=master_seed,
       dataset_parameters=dataset_parameters,
     )
     train_loader, val_loader, test_loader = data_handler.get_dataloaders()
